@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Tests du moteur de draft</title></head>
+<body>
+<pre id="result">Tests en cours…</pre>
+<script type="module">
+  import { supportsInvestigator, configuredRules, eligibleCards, eligibleWeakness, sample, addCard, applyTaboo, upgradeCost, deckRequirementsMet, requiredSignatureCount, validateDeck } from "./engine.js";
+  const result = document.getElementById("result");
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  try {
+    const investigator = { deck_options: [{ faction: ["guardian", "neutral"], level: { min: 0, max: 5 } }] };
+    const card = { code: "a", name: "A", real_name: "A", pack_code: "core", type_code: "asset", faction_code: "guardian", xp: 0, deck_limit: 2, quantity: 2 };
+    const otherFaction = { ...card, code: "b", name: "B", real_name: "B", faction_code: "rogue" };
+    assert(supportsInvestigator(investigator), "La règle simple doit être reconnue.");
+    assert(!supportsInvestigator({ deck_options: [{ condition_future: true }] }), "Une règle inconnue doit être refusée.");
+    assert(eligibleCards([card, otherFaction], investigator, new Set(["core"]), []).length === 1,
+      "Le filtre doit exclure les factions interdites.");
+    let deck = addCard([], card, 1, 30);
+    deck = addCard(deck, card, 1, 30);
+    assert(eligibleCards([card], investigator, new Set(["core"]), deck).length === 0,
+      "Une carte au maximum d'exemplaires ne doit plus être proposée.");
+    assert(eligibleCards([card], investigator, new Set(), []).length === 0, "Les extensions non sélectionnées doivent être exclues.");
+    const scarce = { ...card, quantity: 1 };
+    assert(eligibleCards([scarce], investigator, new Set(["core"]), [scarce]).length === 0,
+      "Le nombre d'exemplaires possédés doit être respecté.");
+    assert(eligibleCards([scarce], investigator, new Set(["core"]), [scarce], { secondCore: true }).length === 1,
+      "Une seconde boîte de base doit doubler les exemplaires disponibles.");
+    assert(sample([card, otherFaction], 2, () => 0).length === 2, "Le tirage doit proposer des cartes distinctes.");
+    const permanent = { ...card, code: "p", name: "P", real_name: "P", permanent: true };
+    assert(addCard([permanent], card, 1, 1).length === 2, "Une carte permanente ne doit pas compter dans la taille du deck.");
+    const limited = { deck_options: [
+      { faction: ["guardian"], level: { min: 0, max: 5 } },
+      { level: { min: 0, max: 0 }, limit: 2 },
+    ] };
+    assert(eligibleCards([otherFaction], limited, new Set(["core"]), [otherFaction, otherFaction]).length === 0,
+      "Le nombre de cartes hors classe doit respecter la limite.");
+    assert(eligibleCards([card], limited, new Set(["core"]), [otherFaction, otherFaction]).length === 1,
+      "La limite hors classe ne doit pas bloquer les cartes de classe principale.");
+    const choices = { deck_options: [{ faction_select: ["guardian", "rogue"], level: { min: 0, max: 2 } }] };
+    let failed = false;
+    try { configuredRules(choices, {}); } catch { failed = true; }
+    assert(failed, "Une classe obligatoire manquante doit être signalée.");
+    assert(eligibleCards([otherFaction], choices, new Set(["core"]), [], { selections: { 0: "rogue" } }).length === 1,
+      "La classe choisie doit être prise en compte.");
+    const taboo = new Map([["a", { code: "a", xp: 2, deck_limit: 1 }]]);
+    assert(applyTaboo(card, taboo).deck_limit === 1, "La limite Tabou doit remplacer celle de la carte.");
+    assert(eligibleCards([card], investigator, new Set(["core"]), [], { taboo }).length === 0,
+      "Une carte de niveau 0 avec coût Tabou ne doit pas être gratuite à la création.");
+    const upgrade = { ...card, code: "a2", xp: 3, exceptional: true };
+    assert(upgradeCost(upgrade, card, new Map()) === 6, "Le coût exceptionnel doit être doublé.");
+    assert(upgradeCost(upgrade, { ...card, xp: 1 }, new Map()) === 5, "L'expérience déjà dépensée doit être déduite.");
+    const discount = new Map([["a2", { code: "a2", xp: -5 }]]);
+    assert(upgradeCost(upgrade, null, discount) === 1, "Le coût ne peut pas descendre sous 1 XP.");
+    assert(eligibleCards([upgrade], investigator, new Set(["core"]), [], { upgrade: true, remainingXP: 1, taboo: discount }).length === 1,
+      "Une carte de niveau supérieur reste disponible si un Tabou réduit son coût.");
+    const quota = { deck_options: [{ faction: ["guardian", "rogue"], level: { min: 0, max: 3 }, atleast: { factions: 2, min: 1 } }] };
+    assert(!deckRequirementsMet(quota, {}, [card]), "Un quota de classes incomplet doit être refusé.");
+    assert(deckRequirementsMet(quota, {}, [card, otherFaction]), "Un quota de classes atteint doit être accepté.");
+    const signature = { code: "sig", name: "Signature", quantity: 1, pack_code: "core" };
+    const weakness = { code: "weak", name: "Faiblesse", subtype_code: "basicweakness", pack_code: "core", quantity: 1 };
+    const subject = { ...investigator, deck_requirements: {
+      size: 2, card: { sig: { sig: "sig" } }, random: [{ target: "subtype", value: "basicweakness" }],
+    } };
+    const checks = { targetSize: 2, baseSize: 2, initial: true };
+    const validate = (main, extras = [signature, weakness], settings = checks, collection = new Set(["core"])) =>
+      validateDeck([card, otherFaction, upgrade], subject, {}, collection, main, extras, settings);
+    assert(validate([card, card]).errors.length === 0, "Un deck simple complet doit passer les contrôles.");
+    assert(validate([card], []).errors.length >= 3, "Taille, signature et faiblesse manquantes doivent être signalées.");
+    const restrictedWeakness = { ...weakness, restrictions: { faction: { rogue: {} } } };
+    assert(!eligibleWeakness(restrictedWeakness, { faction_code: "guardian" }),
+      "Une faiblesse réservée à une autre classe ne doit pas être tirée.");
+    assert(validate([card, card], [signature, weakness, weakness]).errors.some(text => text.includes("trop d'exemplaires")),
+      "Les faiblesses doivent respecter les exemplaires disponibles.");
+    assert(validate([card, otherFaction]).errors.some(text => text.includes("options")), "Une carte hors classe importée doit être signalée.");
+    assert(validate([card, card, upgrade], [signature, weakness], { ...checks, targetSize: 3, initial: false }).errors
+      .some(text => text.includes("limite")), "Les versions d'un même titre partagent leur limite.");
+    assert(validate([card, card], [signature, weakness], checks, new Set()).errors
+      .some(text => text.includes("collection")), "Une collection insuffisante doit être signalée.");
+    assert(validate([card, card], [signature, weakness], { ...checks, taboo }).errors
+      .some(text => text.includes("limite")), "La limite Tabou doit s'appliquer aux decks importés.");
+    assert(validate([card, card], [signature, weakness], { ...checks, taboo }).errors
+      .some(text => text.includes("gratuitement")), "Un coût Tabou doit être pris en compte à la création.");
+    assert(requiredSignatureCount({ code: "06008", quantity: 3 }, 30) === 1 &&
+      requiredSignatureCount({ code: "06008", quantity: 3 }, 50) === 3,
+      "Le nombre de signatures de Mandy dépend de sa taille de deck choisie.");
+    assert(requiredSignatureCount({ code: "08015", quantity: 4 }, 30) === 1,
+      "La quantité imprimée n'est pas toujours la quantité initiale requise.");
+    const lily = { ...subject, code: "08010", deck_requirements: {
+      size: 2, card: { "08015": { "08015": "08015" } }, random: [],
+    } };
+    const burden = { code: "08015", name: "Destinée", quantity: 4, pack_code: "core" };
+    const discipline = { code: "08011a", name: "Discipline", pack_code: "core" };
+    const validateLily = extras => validateDeck([card], lily, {}, new Set(["core"]), [card, card], extras, checks);
+    assert(validateLily([burden, discipline]).errors.length === 0,
+      "Lily doit commencer avec une Discipline et une Destinée.");
+    assert(validateLily([burden]).errors.some(text => text.includes("Discipline")),
+      "Une Discipline manquante doit être signalée.");
+    assert(validateLily([burden, discipline, discipline]).errors.some(text => text.includes("différente")),
+      "Les Disciplines de Lily doivent être différentes.");
+    const versatile = { ...permanent, code: "06167", name: "Polyvalent", real_name: "Versatile", xp: 2 };
+    const offclass = { ...otherFaction, xp: 0 };
+    assert(eligibleCards([offclass], investigator, new Set(["core"]), [versatile], { upgrade: true, remainingXP: 1 }).length === 1,
+      "Polyvalent doit permettre une carte hors classe de niveau 0.");
+    assert(eligibleCards([offclass], investigator, new Set(["core"]), [versatile, offclass], { upgrade: true, remainingXP: 1 }).length === 0,
+      "Polyvalent ne permet pas une seconde carte hors classe.");
+    const mixedAccess = { deck_options: [
+      { faction: ["guardian"], level: { min: 0, max: 5 } },
+      { faction: ["rogue"], level: { min: 0, max: 0 }, limit: 1 },
+    ] };
+    const mystic = { ...card, code: "m", name: "M", real_name: "M", faction_code: "mystic" };
+    assert(eligibleCards([mystic], mixedAccess, new Set(["core"]), [versatile, offclass],
+      { upgrade: true, remainingXP: 1 }).length === 1,
+      "Le quota de classe et Polyvalent doivent être attribués aux cartes compatibles.");
+    const underworld = { ...permanent, code: "08046", name: "Soutien", real_name: "Underworld Support", quantity: 1, deck_limit: 1 };
+    assert(eligibleCards([card], investigator, new Set(["core"]), [underworld, card]).length === 0,
+      "Soutien du Milieu interdit un deuxième exemplaire.");
+    assert(eligibleCards([card], investigator, new Set(["core"]), [], { upgrade: true, remainingXP: 1 }).length === 1,
+      "Une carte de niveau 0 peut être achetée pendant une campagne.");
+    assert(eligibleCards([card], investigator, new Set(["core"]), [], { upgrade: true, remainingXP: 0, freeLevelZero: true }).length === 1,
+      "Les places ajoutées par Polyvalent peuvent être remplies gratuitement avec des cartes de niveau 0.");
+    assert(eligibleCards([card], investigator, new Set(["core"]), [], { upgrade: true, remainingXP: 0, freeLevelZero: true, taboo }).length === 0,
+      "Un surcoût Tabou n'est pas gratuit avec Polyvalent.");
+    assert(eligibleCards([underworld], investigator, new Set(["core"]), [], { upgrade: true, remainingXP: 1 }).length === 0,
+      "Soutien du Milieu ne s'achète qu'à la création.");
+    result.textContent = "Tous les tests du moteur ont réussi.";
+    result.dataset.status = "ok";
+  } catch (error) {
+    result.textContent = `Échec : ${error.message}`;
+    result.dataset.status = "error";
+    throw error;
+  }
+</script>
+</body>
+</html>

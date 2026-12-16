@@ -1,0 +1,14 @@
+services:
+  arkham-draft:
+    build: .
+    image: arkham-draft-fr:local
+    restart: unless-stopped
+    ports:
+      - "${ARKHAM_DRAFT_PORT:-3311}:80"
+    volumes:
+      - type: bind
+        source: ${ARKHAM_DRAFT_IMAGES_PATH:?Renseigner ARKHAM_DRAFT_IMAGES_PATH}
+        target: /usr/share/nginx/html/cartes
+        read_only: true
+        bind:
+          create_host_path: false
