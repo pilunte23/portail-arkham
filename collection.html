@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a18">
+  <title>Ma collection — Le Portail d'Arkham</title>
+  <link rel="stylesheet" href="style.css?v=20261218-5">
+  <link rel="stylesheet" href="encounters.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Le Portail d'Arkham, accueil">
+      <img class="brand-mark" src="portal.svg" alt="">
+      <span>Le Portail <span class="brand-muted">d'Arkham</span></span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="index.html#community">La communauté</a>
+      <a href="draft.html">Atelier (Draft)</a>
+      <a href="grimoire.html">Grimoire (JCC)</a>
+      <a href="armurerie.html">Armurerie (Scellé)</a>
+      <a href="collection.html" aria-current="page">Ma collection</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="draft-section" aria-labelledby="collection-title">
+      <div class="draft-intro">
+        <div><p class="eyebrow">Votre bibliothèque de jeu</p><h1 id="collection-title">Ma collection.</h1></div>
+        <p>Choisissez les extensions que vous possédez. Votre sélection reste dans ce navigateur.</p>
+      </div>
+      <p id="message" class="load-message" role="status" aria-live="polite">Chargement de la collection…</p>
+      <section id="collection" class="draft-panel" hidden>
+        <h3>Vos extensions <span id="pack-count"></span></h3>
+        <p class="collection-note">Les extensions sont regroupées par chapitre et par cycle comme sur Arkham.build. Cochez un cycle pour sélectionner tous ses éléments.</p>
+        <label id="second-core-option" class="check-label" hidden><input id="second-core" type="checkbox" checked> Deux exemplaires de la boîte de base d'origine (non révisée)</label>
+        <div class="pack-actions">
+          <button id="packs-chapter2" type="button">Boîte de base (2026) uniquement</button>
+          <button id="packs-all" type="button">Tout sélectionner</button>
+          <button id="packs-none" type="button">Tout désélectionner</button>
+        </div>
+        <div id="packs" class="packs"></div>
+        <a class="button button-primary start-button" href="draft.html">Aller à l'atelier draft <span aria-hidden="true">→</span></a>
+      </section>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Un projet communautaire non officiel. Données de cartes : <a href="https://fr.arkhamdb.com/" target="_blank" rel="noopener noreferrer">ArkhamDB</a>. Classement des extensions : <a href="https://arkham.build/" target="_blank" rel="noopener noreferrer">arkham.build</a> (<a href="arkham-build-source.tar.gz">code source</a>).</p>
+    <a class="back-to-top" href="#">Retour en haut ↑</a>
+  </footer>
+  <script type="module" src="collection.js?v=20261216-9"></script>
+</body>
+</html>

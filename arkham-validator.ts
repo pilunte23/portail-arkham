@@ -5,6 +5,8 @@ import { makeDeck } from "@/store/lib/deck-factory";
 import { resolveDeck } from "@/store/lib/resolve-deck";
 import { isTooFewCardsError, isTooManyCardsError, validateDeck } from "@/store/lib/deck-validation";
 import { ownedCardCount } from "@/store/lib/card-ownership";
+import { getPackIcon } from "@/components/icons/pack-icon.helpers";
+import { selectCyclesAndPacks } from "@/store/selectors/lists";
 import { getCanonicalCardCode } from "@/utils/card-utils";
 import {
   selectBuildQlInterpreter,
@@ -12,7 +14,7 @@ import {
   selectLookupTables,
   selectMetadata,
 } from "@/store/selectors/shared";
-import type { Deck } from "@arkham-build/shared";
+import { DeckSchema, type Deck } from "@arkham-build/shared";
 
 type Selection = { key: string; value: string };
 type Input = {
@@ -24,6 +26,7 @@ type Input = {
   secondCore?: boolean;
   initial?: boolean;
   original?: Partial<Deck>;
+  eligibilityOnly?: boolean;
 };
 
 const client = createHttpClient({
@@ -38,6 +41,23 @@ export async function initializeValidator() {
     (locale, revision) => queryCards(client, locale, revision),
     { refresh: true, locale: "fr" },
   );
+}
+
+export function parseArkhamBuildDeck(input: unknown): Deck {
+  const result = DeckSchema.safeParse(input);
+  if (!result.success) throw new Error("Le fichier JSON ne contient pas un deck Arkham.build valide.");
+  return result.data;
+}
+
+export function collectionGroups() {
+  return selectCyclesAndPacks(useStore.getState()).map(cycle => ({
+    code: cycle.code,
+    name: cycle.name || cycle.real_name,
+    icon: getPackIcon(cycle.code),
+    packs: [...cycle.packs, ...cycle.reprintPacks]
+      .sort((a, b) => a.position - b.position)
+      .map(pack => ({ code: pack.code, icon: getPackIcon(pack.code) })),
+  }));
 }
 
 export function validateArkhamDeck(input: Input) {
@@ -80,7 +100,7 @@ export function validateArkhamDeck(input: Input) {
   const collection = Object.fromEntries((input.packs ?? []).map(code =>
     [code, code === "core" && input.secondCore ? 2 : 1]));
   const groups = new Map<string, { card: typeof investigator; quantity: number }>();
-  for (const [code, quantity] of [...Object.entries(resolved.slots), ...Object.entries(resolved.extraSlots ?? {})]) {
+  for (const [code, quantity] of input.eligibilityOnly ? [] : [...Object.entries(resolved.slots), ...Object.entries(resolved.extraSlots ?? {})]) {
     const card = metadata.cards[code];
     if (!card) throw new Error(`Carte absente des données Arkham.build : ${code}.`);
     if (card.xp == null) continue;
@@ -105,6 +125,6 @@ export function validateArkhamDeck(input: Input) {
     targetSize: sizeError && (isTooFewCardsError(sizeError) || isTooManyCardsError(sizeError)) ?
       sizeError.details.countRequired : resolved.stats.deckSize,
     collectionErrors,
-    names: Object.fromEntries(Object.values(metadata.cards).map(card => [card.code, card.name])),
+    names: input.eligibilityOnly ? {} : Object.fromEntries(Object.values(metadata.cards).map(card => [card.code, card.name])),
   };
 }

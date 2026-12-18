@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a18">
+  <meta name="description" content="Le point de ralliement francophone pour Horreur à Arkham JCE : ressources communautaires, archives et draft de decks.">
+  <title>Atelier draft — Le Portail d'Arkham</title>
+  <link rel="stylesheet" href="style.css?v=20261218-5">
+  <link rel="stylesheet" href="encounters.css">
+  <link rel="stylesheet" href="icons.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Le Portail d'Arkham, accueil">
+      <img class="brand-mark" src="portal.svg" alt="">
+      <span>Le Portail <span class="brand-muted">d'Arkham</span></span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="index.html#community">La communauté</a>
+      <a href="draft.html" aria-current="page">Atelier (Draft)</a>
+      <a href="grimoire.html">Grimoire (JCC)</a>
+      <a href="armurerie.html">Armurerie (Scellé)</a>
+      <a href="collection.html">Ma collection</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="drafting" class="draft-section" aria-labelledby="draft-section-title">
+      <div class="draft-intro">
+        <div>
+          <p class="eyebrow">Une première expérience à l'atelier</p>
+          <h1 id="draft-section-title">Composez avec l'inconnu.</h1>
+        </div>
+        <p>Un draft en français inspiré des mécaniques de sélection aléatoire : vos contraintes de construction restent vérifiées par le moteur d'Arkham.build.</p>
+      </div>
+      <aside class="concept-panel" aria-labelledby="draft-concept-title">
+        <p class="eyebrow">Une carte à la fois</p>
+        <h2 id="draft-concept-title">Qu'est-ce que le draft ?</h2>
+        <p>Construisez votre deck progressivement à partir de cartes tirées au hasard parmi votre collection. Les règles de votre investigateur sont vérifiées par le moteur Arkham.build.</p>
+        <div class="concept-options">
+          <p><strong>Draft simple</strong> Choisissez une carte parmi plusieurs propositions à chaque tour.</p>
+          <p><strong>Chaos</strong> Une carte admissible est tirée et ajoutée automatiquement ; pour un deck importé, vous confirmez le choix.</p>
+          <p><strong>Trois étapes</strong> Réglez le nombre de cartes et de propositions pour chacune des trois phases.</p>
+        </div>
+      </aside>
+      <p id="message" class="load-message" role="status" aria-live="polite">Chargement des données ArkhamDB…</p>
+      <p id="account-help" hidden><a href="collection.html">Vérifier ma collection</a></p>
+      <p id="octgn-source-message" class="load-message" role="status" aria-live="polite" hidden></p>
+      <section id="configuration" class="draft-panel" hidden>
+        <h3>Préparer le draft</h3>
+        <p class="collection-summary">Collection : <span id="pack-count"></span> · <a href="collection.html">Modifier ma collection</a></p>
+        <div class="settings">
+          <div class="investigator-field">
+            <span id="investigator-label">Investigateur</span>
+            <select id="investigator" hidden tabindex="-1" aria-hidden="true"></select>
+            <details class="investigator-picker">
+              <summary aria-labelledby="investigator-label investigator-current"><span id="investigator-current">Choisir un investigateur</span></summary>
+              <div class="investigator-dropdown">
+                <label class="investigator-search">Rechercher un investigateur ou une extension
+                  <input id="investigator-search" type="search" autocomplete="off">
+                </label>
+                <div id="investigator-results" class="investigator-results"></div>
+                <p id="investigator-no-results" hidden>Aucun investigateur trouvé.</p>
+              </div>
+            </details>
+          </div>
+          <button id="random-investigator" type="button">Investigateur au hasard</button>
+          <label>Liste Tabou <select id="taboo"></select></label>
+          <label id="operation-field">Opération <select id="operation">
+            <option value="build">Construire un deck</option>
+            <option value="upgrade">Améliorer un deck</option>
+          </select></label>
+          <label id="mode-field">Mode <select id="mode" aria-describedby="mode-help">
+            <option value="simple">Draft simple</option>
+            <option value="chaos">Chaos</option>
+            <option value="stages">Draft en trois étapes</option>
+          </select></label>
+          <label id="choices-field">Cartes proposées <input id="choices" type="number" min="2" max="15" value="3"></label>
+          <label id="myriad-field">Cartes Myriade ajoutées <select id="myriad"><option>1</option><option>2</option><option>3</option></select></label>
+          <label class="check-label" id="confirmation-field"><input id="confirmation" type="checkbox"> Confirmer chaque choix</label>
+        </div>
+        <p id="mode-help" class="mode-help" aria-live="polite"></p>
+        <div id="options"></div>
+        <div id="upgrade-settings" hidden>
+          <h4>Amélioration</h4>
+          <div class="settings">
+            <label>Points d'expérience <input id="xp" type="number" min="1" max="200" value="10"></label>
+            <label>Priorité du tirage <select id="weighting">
+              <option value="default">Normale</option><option value="low">Favoriser les faibles niveaux</option><option value="high">Favoriser les niveaux élevés</option>
+            </select></label>
+            <label>Type de lien ArkhamDB <select id="import-type"><option value="deck">Deck public</option><option value="decklist">Decklist publiée</option></select></label>
+            <label>Identifiant ArkhamDB <input id="import-id" inputmode="numeric" pattern="[0-9]+"></label>
+            <button id="import" type="button">Importer depuis ArkhamDB</button>
+            <label>Fichier JSON Arkham.build <input id="import-file" type="file" accept=".json,application/json"></label>
+          </div>
+          <p id="import-status" role="status"></p>
+          <p>Par identifiant, seuls les decks publics et les decklists ArkhamDB sont accessibles. Pour un deck privé, exportez-le en JSON depuis Arkham.build puis choisissez le fichier ici. Le fichier est lu uniquement dans votre navigateur.</p>
+        </div>
+        <div id="stages" hidden>
+          <h4>Étapes</h4>
+          <p>Indiquez le nombre de cartes à choisir et le nombre de propositions pour chaque étape.</p>
+          <div id="stage-inputs"></div>
+        </div>
+        <button id="start" class="button button-primary start-button" type="button">Commencer le draft <span aria-hidden="true">→</span></button>
+      </section>
+
+      <section id="draft" class="draft-panel" hidden>
+        <div class="draft-heading"><div><h3 id="draft-title"></h3><p id="progress"></p></div><button id="restart" type="button">Nouvelle configuration</button></div>
+        <div class="investigator-faces" aria-label="Carte investigateur">
+          <figure><img id="investigator-front" alt=""><p id="investigator-front-error" hidden>Image du recto indisponible.</p></figure>
+          <figure><img id="investigator-back" alt=""><p id="investigator-back-error" hidden>Image du verso indisponible.</p></figure>
+        </div>
+        <p id="draft-message" role="status" aria-live="polite"></p>
+        <section id="legality" aria-live="polite"></section>
+        <label id="replacement-container" hidden>Carte à remplacer si nécessaire <select id="replacement"></select></label>
+        <div id="manual-controls" hidden>
+          <h4>Cartes débloquées</h4>
+          <p>Choisissez les cartes de votre Grimoire. Les signatures et faiblesses se règlent séparément.</p>
+          <label>Rechercher une carte <input id="manual-search" type="search" autocomplete="off"></label>
+          <p id="manual-count" role="status"></p>
+        </div>
+        <div id="offers" class="offers"></div>
+        <div class="draft-heading"><h4>Deck</h4><div><button id="undo" type="button">Annuler le dernier choix</button> <button id="export" type="button">Exporter en texte</button> <button id="export-json" type="button">Exporter pour l'application de jeu</button> <button id="export-arkham-build" type="button">Exporter pour Arkham.build</button> <button id="export-octgn" type="button" hidden>Exporter en OCTGN</button></div></div>
+        <p class="export-note"><strong>Application de jeu :</strong> exporte un JSON de deck à sélectionner via « File » dans l'application Arkham Horror. Ce fichier ne crée pas de deck sur Arkham.build ou ArkhamDB.</p>
+        <p class="export-note"><strong>Arkham.build :</strong> exporte un JSON adapté à son import depuis le menu des decks. Il crée une copie, sans historique de campagne. Pour ArkhamDB, connectez votre compte et utilisez les options de transfert d'Arkham.build ; une duplication peut être nécessaire.</p>
+        <div class="deck-controls">
+          <label>Trier par <select id="deck-sort"><option value="name">Nom</option><option value="type">Type de carte</option><option value="faction">Classe / couleur</option><option value="cost">Coût en ressources</option></select></label>
+          <label>Affichage <select id="deck-view"><option value="list">Liste</option><option value="images">Images uniquement</option></select></label>
+        </div>
+        <ul id="deck"></ul>
+        <div id="specials"></div>
+        <div id="removed"></div>
+      </section>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Un projet communautaire non officiel. Les données de cartes proviennent d'<a href="https://fr.arkhamdb.com/" target="_blank" rel="noopener noreferrer">ArkhamDB</a>. La validation des decks utilise le moteur d'<a href="https://arkham.build/" target="_blank" rel="noopener noreferrer">arkham.build</a> (AGPL-3.0, <a href="arkham-build-source.tar.gz">code source</a>).</p>
+    <a class="back-to-top" href="#">Retour en haut ↑</a>
+  </footer>
+  <script type="module" src="app.js?v=20261218-1"></script>
+</body>
+</html>

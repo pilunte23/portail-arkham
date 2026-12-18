@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+  <defs>
+    <radialGradient id="depth"><stop stop-color="#02131f"/><stop offset=".25" stop-color="#0a455b"/><stop offset=".52" stop-color="#1496aa" stop-opacity=".85"/><stop offset=".76" stop-color="#8ff8ee" stop-opacity=".38"/><stop offset="1" stop-color="#8ff8ee" stop-opacity="0"/></radialGradient>
+    <linearGradient id="arc"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#b9fff4"/><stop offset=".7" stop-color="#45c9e8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <circle cx="400" cy="400" r="390" fill="url(#depth)"/>
+  <g fill="none" stroke="url(#arc)" stroke-linecap="round" filter="url(#glow)">
+    <path d="M92 482C34 305 183 94 392 91c191-3 328 171 282 338-38 140-190 225-319 170-110-47-137-184-65-267 60-69 161-67 204-9 37 50 14 114-36 128" stroke-width="12"/>
+    <path d="M704 315C678 152 485 51 310 131 143 207 90 401 194 539c89 118 264 122 360 28 79-77 62-200-22-250-69-41-147-11-162 48" stroke-width="7"/>
+    <path d="M150 609C53 516 48 330 145 209 260 65 487 42 633 175c125 113 128 298 17 405-92 88-225 91-314 18-63-51-72-138-29-190" stroke-width="4"/>
+    <path d="M694 486c-29 147-175 253-331 220C207 673 115 528 156 380c34-122 151-196 267-169 91 21 146 113 116 189-24 61-86 83-133 57-36-20-42-66-17-89" stroke-width="5"/>
+    <path d="M251 151c112-78 301-45 380 73M95 389c-6-88 30-161 81-211M594 657c-67 48-164 63-239 42M193 585c-50-58-66-137-51-203" stroke-width="3"/>
+    <circle cx="400" cy="400" r="300" stroke-width="2" stroke-dasharray="2 22 38 14"/>
+    <circle cx="400" cy="400" r="250" stroke-width="2" stroke-dasharray="75 18 2 12"/>
+  </g>
+  <g fill="#eaffff" filter="url(#glow)">
+    <circle cx="127" cy="312" r="4"/><circle cx="203" cy="143" r="3"/><circle cx="371" cy="68" r="4"/><circle cx="578" cy="130" r="5"/><circle cx="695" cy="254" r="3"/><circle cx="725" cy="427" r="4"/><circle cx="660" cy="598" r="3"/><circle cx="495" cy="717" r="5"/><circle cx="289" cy="682" r="3"/><circle cx="100" cy="534" r="4"/>
+    <path d="M192 240l4-15 4 15 15 4-15 4-4 15-4-15-15-4zM601 468l3-12 3 12 12 3-12 3-3 12-3-12-12-3zM485 160l3-10 3 10 10 3-10 3-3 10-3-10-10-3z"/>
+  </g>
+</svg>

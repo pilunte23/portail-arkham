@@ -1,0 +1,10 @@
+{
+  "name": "portails-arkham",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "better-auth": "1.7.30",
+    "nodemailer": "10.6.7"
+  }
+}

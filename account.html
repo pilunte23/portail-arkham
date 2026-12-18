@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mon compte — Le Portail d'Arkham</title>
+  <link rel="stylesheet" href="style.css?v=20261216-13">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Le Portail d'Arkham, accueil">
+      <img class="brand-mark" src="portal.svg" alt="">
+      <span>Le Portail <span class="brand-muted">d'Arkham</span></span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="index.html#community">La communauté</a>
+      <a href="draft.html">Atelier draft</a>
+      <details class="account-menu">
+        <summary aria-label="Menu du compte"><img class="account-avatar" alt="" referrerpolicy="no-referrer" hidden><span aria-hidden="true">☰</span></summary>
+        <div><a href="account.html" data-menu-guest>Se connecter</a><a href="account.html" aria-current="page" data-menu-user hidden>Mon compte</a><a href="collection.html" data-menu-user hidden>Ma collection</a><a href="account.html#identifiants" data-menu-user hidden>Identifiants</a><p class="account-menu-error" data-menu-error role="status" hidden></p></div>
+      </details>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="draft-section">
+      <div class="draft-intro"><div><p class="eyebrow">Votre espace</p><h1>Mon compte.</h1></div><p>Retrouvez votre collection sur vos différents appareils.</p></div>
+      <p id="account-status" role="status" aria-live="polite">Vérification de la connexion…</p>
+      <section id="signed-in" class="draft-panel" hidden>
+        <h3>Votre compte</h3>
+        <p id="account-user"></p>
+        <label class="gravatar-option"><input id="gravatar-enabled" type="checkbox" disabled> Utiliser mon avatar Gravatar</label>
+        <p class="gravatar-help">Si vous activez cette option, votre navigateur transmettra à Gravatar une empreinte de votre adresse e-mail et votre adresse IP pour afficher votre avatar. Vous pouvez la désactiver à tout moment.</p>
+        <a class="button button-primary" href="collection.html">Ma collection</a>
+        <button id="sign-out" type="button">Se déconnecter</button>
+      </section>
+      <div id="signed-out" class="account-forms" hidden>
+        <form id="sign-in" class="draft-panel">
+          <h3>Se connecter</h3>
+          <label>Adresse e-mail <input name="email" type="email" autocomplete="email" required></label>
+          <label>Mot de passe <input name="password" type="password" autocomplete="current-password" required></label>
+          <button type="submit">Se connecter</button>
+        </form>
+        <form id="sign-up" class="draft-panel">
+          <h3>Créer un compte</h3>
+          <label>Pseudonyme <input name="name" autocomplete="nickname" maxlength="100" required></label>
+          <label>Adresse e-mail <input name="email" type="email" autocomplete="email" required></label>
+          <label>Mot de passe (12 caractères minimum) <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <button type="submit">Créer mon compte</button>
+          <p>Un e-mail de confirmation sera nécessaire avant la connexion.</p>
+        </form>
+        <form id="request-reset" class="draft-panel">
+          <h3>Mot de passe oublié</h3>
+          <label>Adresse e-mail <input name="email" type="email" autocomplete="email" required></label>
+          <button type="submit">Recevoir un lien</button>
+        </form>
+      </div>
+      <form id="reset-password" class="draft-panel" hidden>
+        <h3>Nouveau mot de passe</h3>
+        <label>Mot de passe (12 caractères minimum) <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+        <button type="submit">Enregistrer le mot de passe</button>
+      </form>
+      <section id="identifiants" class="draft-panel account-connections" hidden>
+        <h3>Identifiants externes</h3>
+        <p>ArkhamDB et Arkham.build : connexion indisponible pour le moment. Les autorisations officielles doivent être configurées.</p>
+        <p>Ne communiquez pas vos mots de passe de ces services au portail. L'échange de decks par fichier reste disponible.</p>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="account.js?v=3"></script>
+</body>
+</html>

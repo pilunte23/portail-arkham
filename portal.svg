@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <radialGradient id="depth">
+      <stop offset="0" stop-color="#f8ffff"/>
+      <stop offset=".08" stop-color="#bff8ff"/>
+      <stop offset=".25" stop-color="#4a9cc4"/>
+      <stop offset=".6" stop-color="#123f5a"/>
+      <stop offset="1" stop-color="#071725"/>
+    </radialGradient>
+    <radialGradient id="haze">
+      <stop offset="0" stop-color="#b6ffff" stop-opacity=".8"/>
+      <stop offset=".5" stop-color="#79daf4" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#1b5b79" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.6" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="round"><circle cx="48" cy="48" r="44"/></clipPath>
+    <style>
+      .vortex { transform-origin: 48px 48px; animation: turn 14s linear infinite; }
+      .stars { transform-origin: 48px 48px; animation: turn 28s linear infinite reverse; }
+      @keyframes turn { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .vortex, .stars { animation: none; } }
+    </style>
+  </defs>
+  <g clip-path="url(#round)">
+    <circle cx="48" cy="48" r="45" fill="url(#depth)"/>
+    <g class="stars" stroke="#abecff" stroke-linecap="round" opacity=".6">
+      <path d="M17 25l2 2M77 26l-2 2M19 69l3-2M77 70l-3-3M48 11v4M48 82v3M10 48h4M82 48h4"/>
+      <circle cx="31" cy="15" r=".7" fill="#d2fbff"/><circle cx="74" cy="43" r=".7" fill="#d2fbff"/>
+      <circle cx="29" cy="77" r=".7" fill="#d2fbff"/><circle cx="65" cy="78" r=".7" fill="#d2fbff"/>
+    </g>
+    <g class="vortex" fill="none" stroke-linecap="round" filter="url(#glow)">
+      <path d="M49 10C25 8 12 23 14 43c2 19 20 31 36 28 15-3 22-15 17-26-4-10-17-13-24-7-7 5-6 14 0 17 6 3 12-1 11-6" stroke="#74cce9" stroke-width="2.1" opacity=".7"/>
+      <path d="M83 47C85 25 70 12 51 14 33 16 22 31 24 47c2 16 15 24 27 20 11-4 15-16 9-24-5-7-14-7-18-1-4 5-1 11 4 12" stroke="#c1f6ff" stroke-width="1.8" opacity=".8"/>
+      <path d="M47 85c23 1 36-14 34-33C79 33 62 22 47 25 31 28 24 41 29 53c4 11 17 15 25 8 8-6 7-15 1-19-6-4-12 0-12 5" stroke="#6dc7eb" stroke-width="2" opacity=".7"/>
+      <path d="M12 49c-1 22 14 36 33 34 19-2 31-18 28-34-3-15-16-22-27-18-11 4-14 17-8 24 5 7 14 6 17 0" stroke="#e0fbff" stroke-width="1.3" opacity=".8"/>
+      <path d="M24 24c12-12 32-13 45 0M18 53c2 13 12 24 25 26M73 40c-4-13-16-19-28-17M33 59c5 7 16 11 25 5" stroke="#bcefff" stroke-width="1.1" opacity=".8"/>
+    </g>
+    <circle cx="48" cy="48" r="23" fill="url(#haze)"/>
+    <circle cx="48" cy="48" r="3" fill="#f3ffff" filter="url(#glow)"/>
+  </g>
+  <circle cx="48" cy="48" r="44" fill="none" stroke="#86d5f3" stroke-opacity=".65" stroke-width="1"/>
+</svg>

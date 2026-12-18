@@ -1,10 +1,31 @@
 services:
+  accounts:
+    profiles: ["comptes-desactives"]
+    build:
+      context: .
+      target: accounts
+    environment:
+      PORTAL_ORIGIN: ${PORTAL_ORIGIN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    volumes:
+      - accounts-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:net').connect(3000, '127.0.0.1').on('connect', function() { this.destroy(); }).on('error', () => process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    restart: unless-stopped
   arkham-draft:
     build: .
     image: arkham-draft-fr:local
     restart: unless-stopped
     ports:
-      - "${ARKHAM_DRAFT_PORT:-3311}:80"
+      - "127.0.0.1:${ARKHAM_DRAFT_PORT:-3311}:80"
     volumes:
       - type: bind
         source: ${ARKHAM_DRAFT_IMAGES_PATH:?Renseigner ARKHAM_DRAFT_IMAGES_PATH}
@@ -12,3 +33,5 @@ services:
         read_only: true
         bind:
           create_host_path: false
+volumes:
+  accounts-data:

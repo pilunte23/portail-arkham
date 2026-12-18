@@ -4,15 +4,184 @@
 <body>
 <pre id="result">Tests en cours…</pre>
 <script type="module">
-  import { supportsInvestigator, configuredRules, eligibleCards, eligibleWeakness, sample, addCard, applyTaboo, upgradeCost, deckRequirementsMet, requiredSignatureCount, validateDeck } from "./engine.js";
+  import { supportsInvestigator, describeFactionChoice, revisedCoreImageFallback, octgnId, sortDeckEntries, configuredRules, eligibleCards, eligibleWeakness, sample, addCard, applyTaboo, upgradeCost, deckRequirementsMet, requiredSignatureCount, gameDeckExport, arkhamBuildDeckExport, validateDeck, newValidationViolations } from "./engine.js?v=20261216-10";
+  import { availableCollectionPacks } from "./collection-store.js?v=20261216-6";
+  import { classicBooster, drawFromPool, finishGrimoireReveal, grimoireStock, grimoireStatus, grimoireBaseCopies, grimoirePoolExport, readGrimoireProgress } from "./grimoire-rules.js?v=6";
+  import { createCardList, sortCardList } from "./card-list.js?v=1";
   const result = document.getElementById("result");
   function assert(condition, message) {
     if (!condition) throw new Error(message);
   }
   try {
+    const skipped = { unlocked: [], pending: { index: 0, steps: [{ type: "card", code: "x" }, { type: "mystery" }, { type: "investigator", code: "alt" }] } };
+    finishGrimoireReveal(skipped, new Map([["alt", { code: "alt", duplicate_of_code: "original" }]]));
+    assert(skipped.pending.complete && skipped.pending.index === 2 && skipped.unlocked.join(",") === "original",
+      "Tout afficher doit terminer la révélation et débloquer l'investigateur, y compris sa version originale.");
+    const goldenSkip = { unlocked: [], pending: { index: 0, steps: [{ type: "card", code: "x", golden: true }] } };
+    finishGrimoireReveal(goldenSkip, new Map());
+    assert(goldenSkip.pending.complete && goldenSkip.unlocked.length === 0,
+      "Tout afficher doit aussi terminer un booster doré sans débloquer d'investigateur.");
+    const missing = { unlocked: [], pending: { index: 0, steps: [{ type: "investigator", code: "absent" }] } };
+    let missingError = false;
+    try { finishGrimoireReveal(missing, new Map()); } catch (error) { missingError = error.message.includes("absent"); }
+    assert(missingError && !missing.pending.complete && missing.unlocked.length === 0,
+      "Un investigateur introuvable ne doit pas produire un récapitulatif terminé.");
+    const listEntries = [
+      { card: { code: "a", name: "Alpha", cost: 3, traits: "Zèle", faction_code: "guardian" }, status: { owned: 2, max: 2, halo: "gold" } },
+      { card: { code: "b", name: "Bêta", cost: 1, traits: "Art", faction_code: "seeker" } },
+      { card: { code: "c", name: "Gamma", cost: null } },
+    ];
+    assert(sortCardList(listEntries, "cost").map(entry => entry.card.code).join("") === "bac" &&
+      sortCardList(listEntries, "cost", true).map(entry => entry.card.code).join("") === "abc" &&
+      sortCardList(listEntries, "traits").map(entry => entry.card.code).join("") === "cba",
+      "Le tri des colonnes doit respecter le sens choisi et placer les coûts inconnus en dernier.");
+    const expanded = new Set();
+    let sortClicked;
+    const list = createCardList({ entries: listEntries, field: "name", descending: false, openCards: expanded,
+      makeImage: () => document.createElement("img"), onSort: field => { sortClicked = field; } });
+    const toggle = list.querySelector(".card-list-thumbnail");
+    toggle.click();
+    assert(expanded.has("a") && toggle.getAttribute("aria-expanded") === "true" &&
+      !list.querySelector(".card-list-expanded").hidden && list.querySelector("tr.gold"),
+      "La liste conserve le halo et permet d'agrandir une carte.");
+    toggle.click();
+    list.querySelector('[data-sort="cost"]').click();
+    assert(!expanded.has("a") && list.querySelector(".card-list-expanded").hidden && sortClicked === "cost" &&
+      list.querySelector('[aria-sort="ascending"]'),
+      "La liste permet de réduire une carte et de trier au clavier ou à la souris.");
+    const validation = structuredErrors => ({ structuredErrors, collectionErrors: [] });
+    const optionError = count => ({ type: "INVALID_DECK_OPTION", details: { error: "Limite", count: `(${count} / 5)` } });
+    assert(newValidationViolations(validation([]), validation([{ type: "TOO_FEW_CARDS", details: {} },
+      { type: "INVALID_DECK_OPTION", details: { error: "Minimum", minimum: {} } }])).length === 0,
+      "Une taille ou un minimum incomplets ne doivent pas empêcher un draft.");
+    assert(newValidationViolations(validation([{ type: "TOO_FEW_CARDS", details: {} }]),
+      validation([{ type: "INVALID_DECK_OPTION", details: { error: "Minimum", minimum: {} } }])).length === 1,
+      "La dernière carte ne doit pas laisser une contrainte minimale non respectée.");
+    assert(newValidationViolations(validation([{ type: "TOO_FEW_CARDS", details: {} }]),
+      validation([{ type: "DECK_REQUIREMENTS_NOT_MET", details: [{ code: "sig", quantity: 0, required: 1 }] }])).length === 1,
+      "La dernière carte ne doit pas laisser une carte obligatoire manquante.");
+    assert(newValidationViolations(validation([optionError(6)]), validation([optionError(7)])).length === 1 &&
+      newValidationViolations(validation([optionError(7)]), validation([optionError(6)])).length === 0,
+      "Une violation existante ne doit pas pouvoir empirer, mais peut être corrigée progressivement.");
+    assert(newValidationViolations(validation([]), validation([{ type: "CARD_NOT_IN_LIMITED_POOL", details: [{ code: "x" }] }])).length === 1,
+      "Une carte hors du pool autorisé doit empêcher une proposition.");
+    assert(newValidationViolations(validation([{ type: "INVALID_CARD_COUNT", details: [{ code: "x", quantity: 3, limit: 2 }] }]),
+      validation([{ type: "INVALID_CARD_COUNT", details: [{ code: "x", quantity: 4, limit: 2 }] }])).length === 1,
+      "Le dépassement d'une limite d'exemplaires existant ne doit pas empirer.");
+    const collectionPacks = availableCollectionPacks(
+      [{ type_code: "investigator", pack_code: "investigator-pack" },
+       { type_code: "asset", pack_code: "player-pack" },
+       { type_code: "enemy", pack_code: "scenario-pack" }],
+      [{ code: "investigator-pack" }, { code: "player-pack" }, { code: "scenario-pack" }]);
+    assert(collectionPacks.map(pack => pack.code).join(",") === "investigator-pack,player-pack,scenario-pack",
+      "La collection doit inclure également les extensions de scénario.");
+    const gCard = { code: "x", pack_code: "core", quantity: 1, xp: 0 };
+    const gPeople = [{ code: "a" }, { code: "b" }];
+    const gEligible = new Map([["a", new Map([["x", 2]])], ["b", new Map([["x", 2]])]]);
+    const gCollection = { secondCore: false };
+    const gProgress = { a: { x: 1 } };
+    assert(grimoireStock(gPeople[0], gCard, 2, gProgress, gCollection) === 2 &&
+      grimoireStock(gPeople[1], gCard, 2, gProgress, gCollection) === 1,
+      "Le stock de base et les cartes débloquées sont séparés par investigateur.");
+    assert(grimoireStatus(gCard, gPeople[0], gPeople, gEligible, gProgress, gCollection, false).halo === "silver" &&
+      grimoireStatus(gCard, gPeople[0], gPeople, gEligible, { a: { x: 1 }, b: { x: 1 } }, gCollection, false).halo === "gold" &&
+      grimoireStatus(gCard, gPeople[0], gPeople, gEligible, { a: { x: 1 }, b: { x: 1 } }, gCollection, true).halo === "silver",
+      "Le halo doré exige le maximum chez tous les investigateurs éligibles et une éligibilité connue.");
+    assert(grimoireStock(gPeople[1], gCard, 2, {}, { secondCore: true }) === 2 &&
+      grimoireStock(gPeople[1], { ...gCard, pack_code: "core_2026" }, 2, {}, { secondCore: true }) === 1,
+      "La deuxième boîte ne double que la boîte de base d'origine.");
+    assert(grimoireStock({ code: "reprint", duplicate_of_code: "a" }, gCard, 2, gProgress, gCollection) === 2,
+      "Une réimpression d'investigateur conserve les cartes débloquées pour sa version d'origine.");
+    const gReprint = { ...gCard, code: "reprint-card", pack_code: "rcore", duplicate_of_code: "x" };
+    assert(grimoireStock(gPeople[0], gReprint, 2, gProgress, gCollection,
+      new Map([["x", gCard]]), new Map([["x", 1]])) === 2,
+      "Les réimpressions partagent les exemplaires débloqués avec la carte d'origine.");
+    assert(grimoireStock({ code: "nouveau" }, gReprint, 2, {}, gCollection,
+      new Map([["x", gCard]]), new Map(), ["x"]) === 2,
+      "Une récompense dorée reste acquise pour les investigateurs éligibles ajoutés plus tard.");
+    assert(grimoireBaseCopies([gCard, gReprint], new Map([["x", gCard]]),
+      { packs: ["core", "rcore"], secondCore: false }).get("x") === 2 &&
+      readGrimoireProgress(JSON.stringify({ a: { x: 1 } })).stocks.a.x === 1,
+      "Le constructeur et le Grimoire partagent les quantités de base et la migration de progression.");
+    const gPool = grimoirePoolExport(gPeople[0], [
+      gCard,
+      { code: "xp", pack_code: "addon", xp: 1 },
+      { code: "locked", pack_code: "addon", xp: 0 },
+      { ...gCard, code: "reprint-card", pack_code: "addon", duplicate_of_code: "x" },
+    ], new Map([["a", new Map([["x", 2], ["xp", 2], ["reprint-card", 2]])]]), { a: { x: 1, xp: 1 } },
+    { packs: ["core", "addon"], secondCore: false }, new Map([["x", gCard]]), new Map([["x", 1]]));
+    const sealedLines = gPool.csv.split("\n").filter(line => line);
+    const sealedFields = sealedLines.shift().split(",");
+    const sealedRows = sealedLines.map(line => {
+      const values = line.split(",");
+      return Object.fromEntries(sealedFields.map((field, index) => [field, values[index]]));
+    });
+    assert(gPool.csv === "code,quantity\nx,2\nxp,1\n" && gPool.cardCount === 2 && gPool.copyCount === 3 &&
+      sealedRows.every(row => typeof row.code === "string" && typeof row.quantity === "string" && Number.isSafeInteger(Number.parseInt(row.quantity, 10))),
+      "L'export Arkham.build doit contenir seulement les exemplaires débloqués, sans compter deux fois une réimpression.");
+    const gBooster = classicBooster([
+      { card: { code: "zero", xp: 0 }, remaining: 7 },
+      { card: { code: "xp", xp: 2 }, remaining: 2 },
+    ], () => 0);
+    assert(gBooster.cards.length === 8 && gBooster.xpCount === 1 &&
+      gBooster.cards.filter(item => item.code === "zero").length === 7,
+      "Un booster classique contient huit cartes dont une à trois avec XP, avec répétitions limitées.");
+    const gThreeXp = classicBooster([
+      { card: { code: "zero", xp: 0 }, remaining: 5 },
+      { card: { code: "xp", xp: 3 }, remaining: 3 },
+    ], () => 0.99);
+    assert(gThreeXp.cards.length === 8 && gThreeXp.xpCount === 3,
+      "Le tirage peut inclure trois cartes XP sans dépasser huit cartes.");
+    const gPartial = classicBooster([{ card: { code: "only", xp: 0 }, remaining: 2 }], () => 0);
+    assert(gPartial.cards.length === 2 && gPartial.xpCount === 0,
+      "Un pool insuffisant produit un contenu partiel sans inventer de cartes XP.");
+    const gThirty = Array.from({ length: 15 }, (_, i) => ({ card: { code: String(i), xp: 0 }, remaining: 2 }));
+    const gDrawn = drawFromPool(gThirty, 30, () => 0);
+    assert(gDrawn.length === 30 && new Set(gDrawn.map(item => item.code)).size === 15 &&
+      drawFromPool(gThirty, 1, () => 0).length === 0,
+      "Le super booster ne dépasse pas le nombre d'exemplaires disponibles.");
     const investigator = { deck_options: [{ faction: ["guardian", "neutral"], level: { min: 0, max: 5 } }] };
     const card = { code: "a", name: "A", real_name: "A", pack_code: "core", type_code: "asset", faction_code: "guardian", xp: 0, deck_limit: 2, quantity: 2 };
+    const earnedXpCard = { ...card, code: "xp", name: "XP", real_name: "XP", xp: 1, quantity: 0 };
+    assert(eligibleCards([earnedXpCard], investigator, new Set(["core"]), [], {}).length === 0 &&
+      eligibleCards([earnedXpCard], investigator, new Set(["core"]), [],
+        { allowExperience: true, ignoreCollectionQuantities: true }).length === 1,
+      "La construction depuis le Grimoire accepte les cartes XP obtenues sans modifier les règles du draft normal.");
     const otherFaction = { ...card, code: "b", name: "B", real_name: "B", faction_code: "rogue" };
+    const guid = "8398d095-9e12-45dd-8242-838ed636ba1d";
+    const otherGuid = "4bb7b957-a180-4421-ad42-49704e11a3a5";
+    const english = new Map([["a", guid], ["b", otherGuid]]);
+    assert(octgnId(card, english) === guid && octgnId({ ...card, octgn_id: otherGuid }, english) === otherGuid,
+      "Un identifiant anglais est utilisé uniquement en secours du code français correspondant.");
+    assert(octgnId({ ...card, code: "missing", octgn_id: "invalide" }, english) === null &&
+      octgnId({ ...card, octgn_id: `${guid}:${otherGuid}` }, new Map()) === null &&
+      octgnId({ ...card, type_code: "investigator", octgn_id: `${guid}:${otherGuid}` }, new Map()) === `${guid}:${otherGuid}`,
+      "Les identifiants invalides sont refusés ; plusieurs faces ne sont permises que pour les investigateurs.");
+    const leo0 = { code: "01048", type_code: "asset", xp: 0, octgn_id: "89983a3c-db1a-4e3e-8d86-361853e37c66" };
+    const leo1 = { code: "01054", type_code: "asset", xp: 1, octgn_id: "b989878a-aa0a-41c5-9898-0805ab69b052" };
+    const leoRevised0 = { code: "01548", type_code: "asset", xp: 0, duplicate_of_code: "01048" };
+    const leoRevised1 = { code: "01554", type_code: "asset", xp: 1, duplicate_of_code: "01054" };
+    const catalog = new Map([leo0, leo1].map(item => [item.code, item]));
+    assert(octgnId(leoRevised0, new Map(), catalog) === leo0.octgn_id &&
+      octgnId(leoRevised1, new Map(), catalog) === leo1.octgn_id &&
+      octgnId({ ...leoRevised0, octgn_id: guid }, new Map(), catalog) === guid,
+      "Les réimpressions utilisent l'identifiant de la version équivalente, sans écraser un identifiant propre.");
+    assert(octgnId(leoRevised0, new Map([["01048", guid]])) === guid &&
+      octgnId({ ...leoRevised0, duplicate_of_code: "01054" }, new Map(), catalog) === null &&
+      octgnId({ ...leoRevised0, duplicate_of_code: "other" }, new Map(), new Map([
+        ["other", { ...leoRevised0, code: "other", duplicate_of_code: "01548" }],
+        ["01548", leoRevised0],
+      ])) === null,
+      "La recherche suit les liens explicites, utilise l'anglais et refuse les niveaux incompatibles ou les cycles.");
+    const entries = [
+      { card: { ...card, code: "z", name: "Zulu", cost: null, type_code: "skill", faction_code: "rogue" } },
+      { card: { ...card, code: "a", name: "Alpha", cost: 2, type_code: "event", faction_code: "seeker" } },
+      { card: { ...card, code: "b", name: "Beta", cost: 0, type_code: "asset", faction_code: "guardian" } },
+    ];
+    for (const [order, expected] of [["name", "abz"], ["type", "baz"], ["faction", "baz"], ["cost", "baz"]]) {
+      assert(sortDeckEntries(entries, order).map(entry => entry.card.code).join("") === expected,
+        `Le tri ${order} doit respecter les valeurs et placer les coûts absents à la fin.`);
+    }
     assert(supportsInvestigator(investigator), "La règle simple doit être reconnue.");
     assert(!supportsInvestigator({ deck_options: [{ condition_future: true }] }), "Une règle inconnue doit être refusée.");
     assert(eligibleCards([card, otherFaction], investigator, new Set(["core"]), []).length === 1,
@@ -27,6 +196,11 @@
       "Le nombre d'exemplaires possédés doit être respecté.");
     assert(eligibleCards([scarce], investigator, new Set(["core"]), [scarce], { secondCore: true }).length === 1,
       "Une seconde boîte de base doit doubler les exemplaires disponibles.");
+    for (const pack of ["rcore", "core_2026"]) {
+      const revised = { ...scarce, pack_code: pack };
+      assert(eligibleCards([revised], investigator, new Set([pack]), [revised], { secondCore: true }).length === 0,
+        "La seconde boîte d'origine ne doit pas doubler les autres boîtes de base.");
+    }
     assert(sample([card, otherFaction], 2, () => 0).length === 2, "Le tirage doit proposer des cartes distinctes.");
     const permanent = { ...card, code: "p", name: "P", real_name: "P", permanent: true };
     assert(addCard([permanent], card, 1, 1).length === 2, "Une carte permanente ne doit pas compter dans la taille du deck.");
@@ -38,7 +212,42 @@
       "Le nombre de cartes hors classe doit respecter la limite.");
     assert(eligibleCards([card], limited, new Set(["core"]), [otherFaction, otherFaction]).length === 1,
       "La limite hors classe ne doit pas bloquer les cartes de classe principale.");
+    const ashcan = { deck_options: [
+      { faction: ["survivor", "neutral"], level: { min: 0, max: 5 } },
+      { level: { min: 0, max: 0 }, limit: 5 },
+    ] };
+    const offclassCards = Array.from({ length: 7 }, (_, index) => ({
+      ...card, code: `off${index}`, name: `Hors classe ${index}`, real_name: `Off class ${index}`,
+    }));
+    const offclassXp = { ...offclassCards[6], xp: 2 };
+    const ashcanVersatile = { ...card, code: "06167", name: "Versatile", real_name: "Versatile",
+      faction_code: "neutral", xp: 2, permanent: true };
+    const threeClass = { ...card, code: "08123", name: "Ingénieux", real_name: "Crafty",
+      faction_code: "seeker", faction2_code: "rogue", faction3_code: "survivor", xp: 3 };
+    const ashcanCatalog = [...offclassCards.slice(0, 6), offclassXp, ashcanVersatile, threeClass];
+    const upgradeSettings = { upgrade: true, remainingXP: 10 };
+    assert(!eligibleCards(ashcanCatalog, ashcan, new Set(["core"]), [], upgradeSettings)
+      .some(item => item.code === "off6"),
+      "Ashcan ne doit pas recevoir de carte hors classe à XP même avec des places disponibles.");
+    assert(!eligibleCards(ashcanCatalog, ashcan, new Set(["core"]), offclassCards.slice(0, 5), upgradeSettings)
+      .some(item => item.code === "off5"),
+      "Ashcan ne doit pas recevoir une sixième carte hors classe sans Versatile.");
+    assert(eligibleCards(ashcanCatalog, ashcan, new Set(["core"]), [...offclassCards.slice(0, 5), ashcanVersatile], upgradeSettings)
+      .some(item => item.code === "off5"),
+      "Versatile doit autoriser une sixième carte hors classe de niveau 0.");
+    const ashcanOffers = eligibleCards(ashcanCatalog, ashcan, new Set(["core"]),
+      [...offclassCards.slice(0, 6), ashcanVersatile], upgradeSettings);
+    assert(!ashcanOffers.some(item => item.code === "off6") && ashcanOffers.some(item => item.code === "08123"),
+      "Une carte hors classe à XP doit être refusée, mais une carte de niveau 3 comptant Survivant reste légale.");
     const choices = { deck_options: [{ faction_select: ["guardian", "rogue"], level: { min: 0, max: 2 } }] };
+    const description = describeFactionChoice({ name: "Mandy" }, {
+      faction_select: ["rogue"], limit: 10, type: ["event", "skill"], level: { min: 0, max: 1 },
+    });
+    assert(description.includes("Mandy") && description.includes("10 cartes") &&
+      description.includes("événement, compétence") && description.includes("niveaux 0 à 1"),
+      "Le choix de classe doit expliquer les restrictions de l'investigatrice.");
+    assert(!describeFactionChoice({ name: "Charlie" }, { faction_select: ["guardian"] }).includes("undefined"),
+      "Un choix sans limite explicite ne doit pas inventer de restriction.");
     let failed = false;
     try { configuredRules(choices, {}); } catch { failed = true; }
     assert(failed, "Une classe obligatoire manquante doit être signalée.");
@@ -60,6 +269,41 @@
     assert(deckRequirementsMet(quota, {}, [card, otherFaction]), "Un quota de classes atteint doit être accepté.");
     const signature = { code: "sig", name: "Signature", quantity: 1, pack_code: "core" };
     const weakness = { code: "weak", name: "Faiblesse", subtype_code: "basicweakness", pack_code: "core", quantity: 1 };
+    const originalWeakness = { ...weakness, code: "01096", type_code: "treachery", duplicated_by: ["01596"] };
+    const revisedWeakness = { ...weakness, code: "01596", type_code: "treachery", pack_code: "rcore" };
+    assert(revisedCoreImageFallback(revisedWeakness, [originalWeakness]) === "01096",
+      "Une faiblesse révisée doit pouvoir utiliser l'image de son équivalent original.");
+    assert(revisedCoreImageFallback({ ...revisedWeakness, code: "01604" }, [originalWeakness]) === null &&
+      revisedCoreImageFallback({ ...revisedWeakness, pack_code: "core_2026" }, [originalWeakness]) === null,
+      "Une carte sans équivalence explicite ne doit pas recevoir une image incorrecte.");
+    assert(revisedCoreImageFallback({ ...revisedWeakness, type_code: "enemy" }, [originalWeakness]) === null,
+      "Le remplacement d'image doit conserver le type de carte.");
+    const exported = gameDeckExport({ code: "inv", name: "Investigateur" },
+      [card, card, signature, weakness], [{ key: "faction_selected", value: "rogue" }], 3, "draft-id",
+      { name: "Campagne", meta: '{"faction_selected":"guardian","customizations":{"a":"1"}}', sideSlots: { b: 1 } });
+    assert(exported.id === "draft-id" && exported.investigator_code === "inv" && exported.investigator_name === "Investigateur" &&
+      exported.name === "Draft — Campagne" && exported.taboo_id === 3,
+      "Le fichier de jeu doit identifier le deck, l'investigateur et le Tabou.");
+    assert(exported.slots.a === 2 && exported.slots.sig === 1 && exported.slots.weak === 1 &&
+      exported.sideSlots.b === 1,
+      "Le fichier de jeu doit conserver les quantités, signatures, faiblesses et cartes supplémentaires.");
+    const exportedMeta = JSON.parse(exported.meta);
+    assert(exportedMeta.faction_selected === "rogue" && exportedMeta.customizations.a === "1",
+      "Le fichier de jeu doit préserver les métadonnées importées et les options modifiées.");
+    const freshExport = gameDeckExport({ code: "inv", name: "Investigateur" }, [card], [], null, "new-id");
+    assert(freshExport.meta === "{}" && Object.keys(freshExport.sideSlots).length === 0 && freshExport.slots.a === 1,
+      "Un nouveau deck doit produire des emplacements et métadonnées valides.");
+    const buildExport = arkhamBuildDeckExport({ code: "inv", name: "Investigateur" }, [card], [], null, "new-id",
+      { name: "Campagne", meta: '{"faction_selected":"rogue"}', sideSlots: { b: 1 },
+        ignoreDeckLimitSlots: { a: 1 }, description_md: "Notes", tags: "test", previous_deck: 42 });
+    assert(buildExport.slots.a === 1 && buildExport.sideSlots.b === 1 && buildExport.ignoreDeckLimitSlots.a === 1 &&
+      buildExport.description_md === "Notes" && JSON.parse(buildExport.meta).faction_selected === "rogue" &&
+      buildExport.previous_deck === null && buildExport.xp_spent === null,
+      "L'export Arkham.build doit préserver les données du deck sans inventer d'historique de campagne.");
+    let invalidMeta = false;
+    try { gameDeckExport({ code: "inv", name: "Investigateur" }, [], [], null, "id", { meta: "[]" }); }
+    catch { invalidMeta = true; }
+    assert(invalidMeta, "Des métadonnées importées invalides doivent être refusées à l'export.");
     const subject = { ...investigator, deck_requirements: {
       size: 2, card: { sig: { sig: "sig" } }, random: [{ target: "subtype", value: "basicweakness" }],
     } };

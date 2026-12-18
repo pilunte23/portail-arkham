@@ -3,74 +3,147 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Draft à Arkham</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#111a18">
+  <meta name="description" content="Le point de ralliement francophone pour Horreur à Arkham JCE : ressources communautaires, archives et draft de decks.">
+  <title>Le Portail d'Arkham — Communauté francophone</title>
+  <link rel="stylesheet" href="style.css?v=20261218-5">
 </head>
 <body>
-  <header><h1>Draft à Arkham</h1><p>Construisez un deck au hasard, en français.</p></header>
-  <main>
-    <p id="message" role="status" aria-live="polite">Chargement des données ArkhamDB…</p>
-    <section id="configuration" hidden>
-      <h2>Préparer le draft</h2>
-      <div class="settings">
-        <label>Investigateur <select id="investigator"></select></label>
-        <button id="random-investigator" type="button">Investigateur au hasard</button>
-        <label>Liste Tabou <select id="taboo"></select></label>
-        <label>Opération <select id="operation">
-          <option value="build">Construire un deck</option>
-          <option value="upgrade">Améliorer un deck</option>
-        </select></label>
-        <label>Mode <select id="mode">
-          <option value="simple">Draft simple</option>
-          <option value="chaos">Chaos</option>
-          <option value="stages">Draft en trois étapes</option>
-        </select></label>
-        <label>Cartes proposées <input id="choices" type="number" min="2" max="15" value="3"></label>
-        <label>Cartes Myriade ajoutées <select id="myriad"><option>1</option><option>2</option><option>3</option></select></label>
-        <label><input id="confirmation" type="checkbox"> Confirmer chaque choix</label>
-      </div>
-      <div id="options"></div>
-      <div id="upgrade-settings" hidden>
-        <h3>Amélioration</h3>
-        <div class="settings">
-          <label>Points d'expérience <input id="xp" type="number" min="1" max="200" value="10"></label>
-          <label>Priorité du tirage <select id="weighting">
-            <option value="default">Normale</option><option value="low">Favoriser les faibles niveaux</option><option value="high">Favoriser les niveaux élevés</option>
-          </select></label>
-          <label>Type de lien ArkhamDB <select id="import-type"><option value="deck">Deck public</option><option value="decklist">Decklist publiée</option></select></label>
-          <label>Identifiant ArkhamDB <input id="import-id" inputmode="numeric" pattern="[0-9]+"></label>
-          <button id="import" type="button">Importer</button>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Le Portail d'Arkham, accueil">
+      <img class="brand-mark" src="portal.svg" alt="">
+      <span>Le Portail <span class="brand-muted">d'Arkham</span></span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="#community">La communauté</a>
+      <a href="draft.html">Atelier (Draft)</a>
+      <a href="grimoire.html">Grimoire (JCC)</a>
+      <a href="armurerie.html">Armurerie (Scellé)</a>
+      <a href="collection.html">Ma collection</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">L'horreur se partage.<br><span>Les ressources aussi.</span></h1>
+        <p class="hero-description">Un point de départ pour explorer Horreur à Arkham JCE en français : créations communautaires, archives de cartes et nouvelles façons de jouer.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#deckbuilding">Choisir une façon de jouer <span aria-hidden="true">→</span></a>
+          <a class="button button-quiet" href="#community">Explorer les ressources</a>
         </div>
-        <p id="import-status" role="status"></p>
-        <p>Pour importer un deck personnel, il doit être rendu public dans les paramètres ArkhamDB. Une decklist publiée est également acceptée.</p>
+        <p class="hero-note">Un projet communautaire et non officiel, conçu pour les investigateurs francophones.</p>
       </div>
-      <details>
-        <summary>Collection <span id="pack-count"></span></summary>
-        <label><input id="second-core" type="checkbox" checked> Deux exemplaires de la boîte de base d'origine</label>
-        <button id="packs-all" type="button">Tout sélectionner</button>
-        <button id="packs-none" type="button">Tout désélectionner</button>
-        <div id="packs" class="packs"></div>
-      </details>
-      <div id="stages" hidden>
-        <h3>Étapes</h3>
-        <p>Indiquez le nombre de cartes à choisir et le nombre de propositions pour chaque étape.</p>
-        <div id="stage-inputs"></div>
+    </section>
+
+    <section id="deckbuilding" class="community-section deckbuilding-section" aria-labelledby="deckbuilding-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Trois façons de construire</p><h2 id="deckbuilding-title">À chaque enquête son deck.</h2></div>
+        <p>Choisissez votre manière de composer avec l'inconnu.</p>
       </div>
-      <button id="start" type="button">Commencer</button>
+      <div class="deckbuilding-grid">
+        <a class="resource-card resource-featured" href="draft.html">
+          <span class="resource-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v10H3zM8 9V6h8v3M3 13h18M10 12v2h4v-2"/></svg></span><span class="resource-kind">Draft · sur le portail</span>
+          <h3>L'Atelier</h3><p>Construisez votre deck en choisissant parmi des propositions aléatoires.</p>
+          <span class="resource-link">Entrer dans l'Atelier <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="resource-card" href="grimoire.html">
+          <span class="resource-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5c3-1 5.7-.5 8 1.2v14c-2.3-1.7-5-2.2-8-1.2zM20 4.5c-3-1-5.7-.5-8 1.2v14c2.3-1.7 5-2.2 8-1.2z"/></svg></span><span class="resource-kind">JCC · sur le portail</span>
+          <h3>Le Grimoire</h3><p>Débloquez des cartes et construisez avec votre collection évolutive.</p>
+          <span class="resource-link">Ouvrir le Grimoire <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="resource-card" href="armurerie.html">
+          <span class="resource-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l3-3m-4 1 3 3m1-4L18 3l2 1-1 5-8 9z"/></svg></span><span class="resource-kind">Scellé · ArkhamSealed</span>
+          <h3>L'Armurerie</h3><p>Découvrez un pool de cartes scellé pour une nouvelle façon de construire.</p>
+          <span class="resource-link">Ouvrir l'Armurerie <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
     </section>
-    <section id="draft" hidden>
-      <div class="draft-heading"><div><h2 id="draft-title"></h2><p id="progress"></p></div><button id="restart" type="button">Nouvelle configuration</button></div>
-      <p id="draft-message" role="status" aria-live="polite"></p>
-      <section id="legality" aria-live="polite"></section>
-      <label id="replacement-container" hidden>Carte à remplacer si nécessaire <select id="replacement"></select></label>
-      <div id="offers" class="offers"></div>
-      <div class="draft-heading"><h3>Deck</h3><div><button id="undo" type="button">Annuler le dernier choix</button> <button id="export" type="button">Exporter en texte</button> <button id="export-octgn" type="button">Exporter en OCTGN</button></div></div>
-      <ul id="deck"></ul>
-      <div id="specials"></div>
-      <div id="removed"></div>
+
+    <section class="community-section deckbuilding-section" aria-labelledby="builders-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Outils de construction</p><h2 id="builders-title">Construisez votre deck.</h2></div>
+        <p>Trois ressources pour explorer les cartes et composer vos decks.</p>
+      </div>
+      <div class="deckbuilding-grid">
+        <a class="resource-card" href="https://fr.arkhamdb.com/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">⌕</span><span class="resource-kind">Base de cartes et decks</span>
+          <h3>ArkhamDB en français</h3><p>Consultez les cartes et les decks de la communauté.</p>
+          <span class="resource-link">Ouvrir ArkhamDB <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://arkham.build/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">▤</span><span class="resource-kind">Construction de decks</span>
+          <h3>Arkham.build</h3><p>Construisez et vérifiez vos decks avec le moteur Arkham.build.</p>
+          <span class="resource-link">Ouvrir Arkham.build <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://haa.cgbuilder.fr/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">◈</span><span class="resource-kind">Construction de decks</span>
+          <h3>Horreur à Arkham · CGBuilder</h3><p>Explorez les cartes et construisez vos decks.</p>
+          <span class="resource-link">Ouvrir CGBuilder <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
     </section>
+
+    <section id="community" class="community-section" aria-labelledby="community-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Le cercle des investigateurs</p>
+          <h2 id="community-title">La communauté, réunie.</h2>
+        </div>
+        <p>Des projets créés par des passionnés, pour faire vivre le jeu en français.</p>
+      </div>
+      <div class="resource-grid">
+        <a class="resource-card resource-discord" href="https://discord.gg/A23rum4" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">◉</span>
+          <span class="resource-kind">À rejoindre</span>
+          <h3>Le Discord francophone</h3>
+          <p>Échanger des idées, trouver des partenaires et parler du jeu.</p>
+          <span class="resource-link">Entrer dans le cercle <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://arkhamjcefanmade.github.io/miskat-arkiv/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">⌕</span>
+          <span class="resource-kind">À consulter</span>
+          <h3>Miskat-Arkiv</h3>
+          <p>Les créations fan-made et les trouvailles de la communauté.</p>
+          <span class="resource-link">Ouvrir les archives <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://lesvoixdarkham.fr/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">♫</span>
+          <span class="resource-kind">À écouter</span>
+          <h3>Les Voix d'Arkham</h3>
+          <p>Les scénarios et les cartes prennent vie à voix haute.</p>
+          <span class="resource-link">Découvrir le projet <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://carnets-arkham.duckdns.org/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">✎</span>
+          <span class="resource-kind">À parcourir</span>
+          <h3>Carnets d'Arkham</h3>
+          <p>Un autre carnet de route pour vos enquêtes et campagnes.</p>
+          <span class="resource-link">Ouvrir les carnets <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://www.arkhamcompass.fans/fr/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">◈</span><span class="resource-kind">À explorer</span>
+          <h3>Arkham Compass</h3><p>Consultez les statistiques d'utilisation des cartes.</p>
+          <span class="resource-link">Voir les statistiques <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://global.arkham-divider.com/fr" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">▤</span><span class="resource-kind">À organiser</span>
+          <h3>Arkham Divider</h3><p>Créez des séparateurs pour organiser vos cartes.</p>
+          <span class="resource-link">Créer mes séparateurs <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="resource-card" href="https://arkhamboxbuilder.nyarla.fr/" target="_blank" rel="noopener noreferrer">
+          <span class="resource-symbol" aria-hidden="true">▣</span><span class="resource-kind">À fabriquer</span>
+          <h3>Arkham Box Builder</h3><p>Fabriquez votre boîte de renouveau personnalisée.</p>
+          <span class="resource-link">Créer ma boîte <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+    </section>
+
   </main>
-  <footer>Données des cartes : <a href="https://fr.arkhamdb.com/" target="_blank" rel="noopener noreferrer">ArkhamDB</a>. Moteur de validation : <a href="https://arkham.build/" target="_blank" rel="noopener noreferrer">arkham.build</a> (AGPL-3.0, <a href="arkham-build-source.tar.gz">code source</a>). Application non officielle.</footer>
-  <script type="module" src="app.js"></script>
+  <footer class="site-footer">
+    <p>Un projet communautaire non officiel. Les données de cartes proviennent d'<a href="https://fr.arkhamdb.com/" target="_blank" rel="noopener noreferrer">ArkhamDB</a>. La validation des decks utilise le moteur d'<a href="https://arkham.build/" target="_blank" rel="noopener noreferrer">arkham.build</a> (AGPL-3.0, <a href="arkham-build-source.tar.gz">code source</a>).</p>
+    <a class="back-to-top" href="#">Retour en haut ↑</a>
+  </footer>
 </body>
 </html>

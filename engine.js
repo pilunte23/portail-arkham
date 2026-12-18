@@ -6,6 +6,106 @@ const RULE_KEYS = new Set([
 const PLAYER_TYPES = new Set(["asset", "event", "skill"]);
 const FACTIONS = ["guardian", "seeker", "rogue", "mystic", "survivor"];
 
+export function newValidationViolations(before, after) {
+  const violations = validation => {
+    const result = new Map();
+    const incomplete = validation.structuredErrors.some(error => error.type === "TOO_FEW_CARDS");
+    const add = (key, severity, label) => {
+      if (!result.has(key) || result.get(key).severity < severity) result.set(key, { severity, label });
+    };
+    for (const error of validation.structuredErrors) {
+      const details = error.details;
+      if (error.type === "TOO_FEW_CARDS") continue;
+      if (error.type === "DECK_REQUIREMENTS_NOT_MET") {
+        if (!incomplete) {
+          for (const item of details) add(`${error.type}:${item.code}`, item.required - item.quantity, `carte requise : ${item.code}`);
+        }
+        continue;
+      }
+      if (error.type === "INVALID_DECK_OPTION" && details.minimum) {
+        if (!incomplete) add(`${error.type}:${details.error}`, 1, details.error);
+        continue;
+      }
+      if (error.type === "FORBIDDEN" || error.type === "CARD_NOT_IN_LIMITED_POOL") {
+        for (const item of details) add(`${error.type}:${item.code}`, 1, `${error.type} : ${item.code}`);
+      } else if (error.type === "INVALID_CARD_COUNT") {
+        for (const item of details) add(`${error.type}:${item.code}`, item.quantity - item.limit, `limite dépassée : ${item.code}`);
+      } else if (error.type === "TOO_MANY_CARDS") {
+        add(`${error.type}:${details.target}`, details.count - details.countRequired, `trop de cartes : ${details.target}`);
+      } else if (error.type === "INVALID_DECK_OPTION") {
+        const count = details.count?.match(/\((\d+)\s*\/\s*(\d+)\)/);
+        add(`${error.type}:${details.error}`, count ? Number(count[1]) - Number(count[2]) : 1, details.error);
+      } else {
+        add(error.type, 1, `règle de validation : ${error.type}`);
+      }
+    }
+    for (const issue of validation.collectionErrors) {
+      const count = issue.match(/^(.*) : (\d+) exemplaires, (\d+) dans (?:la collection|le Grimoire)\.$/);
+      add(count ? `collection:${count[1]}` : issue, count ? Number(count[2]) - Number(count[3]) : 1, issue);
+    }
+    return result;
+  };
+  const previous = violations(before);
+  return [...violations(after)].filter(([key, issue]) =>
+    issue.severity > (previous.get(key)?.severity || 0)).map(([, issue]) => issue.label);
+}
+
+export function octgnId(card, englishIds, catalog = new Map()) {
+  const guid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+  const pattern = new RegExp(card.type_code === "investigator" ? `^${guid}(?::${guid})*$` : `^${guid}$`, "i");
+  const visited = new Set();
+  let current = card;
+  while (current && !visited.has(current.code)) {
+    visited.add(current.code);
+    const id = [current.octgn_id, englishIds.get(current.code)].find(value =>
+      typeof value === "string" && pattern.test(value));
+    if (id) return id;
+    if (typeof current.duplicate_of_code !== "string" || !current.duplicate_of_code) break;
+    const original = catalog.get(current.duplicate_of_code);
+    if (original && (original.type_code !== card.type_code ||
+        (original.xp != null && card.xp != null && original.xp !== card.xp))) break;
+    current = original || { code: current.duplicate_of_code };
+  }
+  return null;
+}
+
+export function sortDeckEntries(entries, order) {
+  const types = ["asset", "event", "skill", "treachery", "enemy"];
+  const factions = ["guardian", "seeker", "rogue", "mystic", "survivor", "neutral"];
+  const rank = (items, value) => {
+    const index = items.indexOf(value);
+    return index < 0 ? items.length : index;
+  };
+  const nameOrder = (a, b) => a.card.name.localeCompare(b.card.name, "fr") || a.card.code.localeCompare(b.card.code);
+  return entries.slice().sort((a, b) => {
+    let comparison = 0;
+    if (order === "type") comparison = rank(types, a.card.type_code) - rank(types, b.card.type_code);
+    if (order === "faction") comparison = rank(factions, a.card.faction_code) - rank(factions, b.card.faction_code);
+    if (order === "cost") {
+      const cost = card => typeof card.cost === "number" && card.cost >= 0 ? card.cost : Infinity;
+      const left = cost(a.card), right = cost(b.card);
+      comparison = left === right ? 0 : left < right ? -1 : 1;
+    }
+    return comparison || nameOrder(a, b);
+  });
+}
+
+export function revisedCoreImageFallback(card, catalog) {
+  if (card.pack_code !== "rcore") return null;
+  return catalog.find(original => original.pack_code === "core" &&
+    original.type_code === card.type_code && original.duplicated_by?.includes(card.code))?.code || null;
+}
+
+export function describeFactionChoice(investigator, rule) {
+  const parts = [];
+  if (rule.limit != null) parts.push(`jusqu'à ${rule.limit} cartes`);
+  const types = { asset: "soutien", event: "événement", skill: "compétence" };
+  if (rule.type?.length) parts.push(`types : ${rule.type.map(type => types[type] || type).join(", ")}`);
+  if (rule.level) parts.push(`niveaux ${rule.level.min} à ${rule.level.max}`);
+  return `Ce choix fait partie des règles de construction de ${investigator.name}` +
+    `${parts.length ? ` (${parts.join(" ; ")})` : ""}. Consultez le verso de l'investigateur pour les autres restrictions.`;
+}
+
 export function supportsInvestigator(investigator) {
   if (!Array.isArray(investigator?.deck_options) || !investigator.deck_options.length) return false;
   const valid = rule => Object.keys(rule).every(key => RULE_KEYS.has(key)) &&
@@ -173,16 +273,16 @@ export function eligibleCards(cards, investigator, packs, deck, settings = {}) {
     const card = applyTaboo(original, taboo);
     if (!packs.has(card.pack_code) || !PLAYER_TYPES.has(card.type_code) ||
         card.subtype_code || card.hidden || !Number.isFinite(card.xp) || !card.deck_limit) return false;
-    if (!settings.upgrade && (card.xp !== 0 || (card.taboo_xp || 0) > 0)) return false;
+    if (!settings.upgrade && !settings.allowExperience && (card.xp !== 0 || (card.taboo_xp || 0) > 0)) return false;
     if (card.customization_options) return false;
     const key = card.real_name || card.name;
     const copiesOwned = quantities.get(`${card.real_name}:${card.xp}`) || 0;
     const copiesUsed = deck.filter(item => item.real_name === card.real_name && item.xp === card.xp).length;
-    if (copiesUsed >= copiesOwned) return false;
-    const existing = deck.find(item => (item.real_name || item.name) === key && item.xp < card.xp);
+    if (!settings.ignoreCollectionQuantities && copiesUsed >= copiesOwned) return false;
+    const existing = settings.upgrade ? deck.find(item => (item.real_name || item.name) === key && item.xp < card.xp) : null;
     const pricingExisting = (settings.pricingDeck || deck).find(item =>
       (item.real_name || item.name) === key && item.xp < card.xp);
-    const offerKey = settings.upgrade ? `${key}:${card.xp}` : key;
+    const offerKey = settings.upgrade || settings.allowExperience ? `${key}:${card.xp}` : key;
     const sharedLimit = Math.min(card.deck_limit, ...deck.filter(item =>
       (item.real_name || item.name) === key).map(item => applyTaboo(item, taboo).deck_limit));
     if (seen.has(offerKey) || ((counts.get(key) || 0) >= sharedLimit && !existing)) return false;
@@ -225,6 +325,52 @@ export function requiredSignatureCount(card, size) {
   if (card.code === "06008") return Math.max(1, Math.min(3, (size - 20) / 10));
   if (card.code === "08015" || card.code === "09006") return 1;
   return card.quantity || 1;
+}
+
+export function gameDeckExport(investigator, cards, selections, tabooId, id, original) {
+  const slots = {};
+  for (const card of cards) slots[card.code] = (slots[card.code] || 0) + 1;
+  const rawMeta = original?.meta;
+  const meta = rawMeta ? (typeof rawMeta === "string" ? JSON.parse(rawMeta) : rawMeta) : {};
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
+    throw new Error("Métadonnées du deck importé invalides.");
+  }
+  const sideSlots = original?.sideSlots ?? original?.side_slots ?? {};
+  if (typeof sideSlots !== "object" || Array.isArray(sideSlots) ||
+      Object.values(sideSlots).some(count => !Number.isInteger(count) || count < 0)) {
+    throw new Error("Cartes supplémentaires du deck importé invalides.");
+  }
+  return {
+    id,
+    name: `Draft — ${original?.name || investigator.name}`,
+    investigator_code: investigator.code,
+    investigator_name: investigator.name,
+    slots,
+    sideSlots,
+    meta: JSON.stringify({ ...meta, ...Object.fromEntries(selections.map(({ key, value }) => [key, value])) }),
+    taboo_id: tabooId,
+  };
+}
+
+export function arkhamBuildDeckExport(investigator, cards, selections, tabooId, id, original) {
+  const deck = gameDeckExport(investigator, cards, selections, tabooId, id, original);
+  const now = new Date().toISOString();
+  return {
+    ...deck,
+    date_creation: now,
+    date_update: now,
+    description_md: original?.description_md ?? "",
+    tags: original?.tags ?? "",
+    version: "0.1",
+    ignoreDeckLimitSlots: original?.ignoreDeckLimitSlots ?? {},
+    source: null,
+    previous_deck: null,
+    next_deck: null,
+    xp: null,
+    xp_spent: null,
+    xp_adjustment: null,
+    exile_string: null,
+  };
 }
 
 export function validateDeck(cards, investigator, selections, packs, deck, special, settings = {}) {

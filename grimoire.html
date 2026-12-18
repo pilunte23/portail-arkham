@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a18">
+  <title>Grimoire — Le Portail d'Arkham</title>
+  <link rel="stylesheet" href="style.css?v=20261218-5">
+  <link rel="stylesheet" href="icons.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Le Portail d'Arkham, accueil">
+      <img class="brand-mark" src="portal.svg" alt="">
+      <span>Le Portail <span class="brand-muted">d'Arkham</span></span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="index.html#community">La communauté</a>
+      <a href="draft.html">Atelier (Draft)</a>
+      <a href="grimoire.html" aria-current="page">Grimoire (JCC)</a>
+      <a href="armurerie.html">Armurerie (Scellé)</a>
+      <a href="collection.html">Ma collection</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="draft-section">
+      <div class="draft-intro">
+        <div><p class="eyebrow">Votre collection vivante</p><h1>Le Grimoire.</h1></div>
+        <p>Explorez vos cartes et révélez de nouvelles possibilités pour chaque investigateur.</p>
+      </div>
+      <aside class="concept-panel" aria-labelledby="grimoire-concept-title">
+        <p class="eyebrow">Une collection qui grandit avec vos aventures</p>
+        <h2 id="grimoire-concept-title">Retrouvez les sensations d'un jeu de cartes à collectionner</h2>
+        <p>Commencez avec les cartes disponibles des boîtes de base sélectionnées, puis enrichissez le stock propre à chaque investigateur au fil de vos parties. Choisissez un investigateur débloqué pour ouvrir ses boosters et exporter ses cartes vers Arkham.build.</p>
+        <div class="concept-options">
+          <p><strong>1 point de victoire</strong> Ouvrez un booster classique pour l'investigateur choisi.</p>
+          <p><strong>1 campagne terminée</strong> Ouvrez un super booster pour révéler un nouvel investigateur et ses cartes.</p>
+          <p><strong>Un défi à votre mesure</strong> Facultativement, augmentez la difficulté d'un cran par palier cumulé de 15 XP investis dans le deck : facile → normal → difficile → expert. Par exemple, en partant de normal : difficile à 15 XP, puis expert à 30 XP. Expert est le maximum.</p>
+        </div>
+        <p>Entre chaque scénario, vous pouvez modifier librement votre deck avec les cartes débloquées et éligibles de votre investigateur, en respectant ses règles de construction.</p>
+        <p>En couleur : carte disponible · Argent : maximum pour cet investigateur · Or : maximum pour tous les investigateurs éligibles de votre collection. Les cartes des boîtes de base sélectionnées sont disponibles dès le départ.</p>
+        <p>Ces conditions et l'ajustement de difficulté sont suivis manuellement : le site ne dépense pas vos points et ne vérifie pas vos campagnes.</p>
+      </aside>
+      <p id="grimoire-message" class="load-message" role="status" aria-live="polite">Chargement du Grimoire…</p>
+      <div id="grimoire-content" hidden>
+        <div class="grimoire-controls">
+          <label>Vue du Grimoire <select id="grimoire-investigator"></select></label>
+          <label>Rechercher <input id="grimoire-search" type="search" placeholder="Nom de carte"></label>
+          <label>Trier et regrouper par <select id="grimoire-sort">
+            <option value="cycle">Cycle</option><option value="name">Nom</option>
+            <option value="faction">Classe</option><option value="cost">Coût</option><option value="xp">XP</option>
+          </select></label>
+          <label class="grimoire-size">Taille des cartes <input id="grimoire-size" type="range" min="120" max="300" step="10" value="160"><output id="grimoire-size-value" for="grimoire-size">160 px</output></label>
+          <label>Affichage <select id="grimoire-view"><option value="images">Images</option><option value="list">Liste</option></select></label>
+          <label class="grimoire-filter"><input id="grimoire-owned" type="checkbox"> Masquer les cartes non débloquées</label>
+        </div>
+        <section aria-labelledby="boosters-title">
+          <div class="section-heading booster-heading">
+            <div><p class="eyebrow">Vos récompenses</p><h2 id="boosters-title">Ouvrir un booster</h2></div>
+            <p>Les conditions sont à suivre manuellement. Des doublons sont possibles dans la limite autorisée ; si les cartes éligibles manquent, le contenu peut être réduit, voire ne contenir aucune carte XP.</p>
+          </div>
+          <div class="booster-grid">
+            <div class="booster-panel booster-classic">
+              <div><p class="eyebrow">1 point de victoire</p><h2>Booster classique</h2><p>Jusqu'à 8 cartes pour l'investigateur choisi, dont 1 à 3 avec XP.</p><p id="booster-context" class="action-hint"></p></div>
+              <button type="button" class="button button-primary" id="booster-open" aria-describedby="booster-context" disabled>Ouvrir le booster ✦</button>
+            </div>
+            <div class="booster-panel booster-super">
+              <div><p class="eyebrow">1 campagne terminée</p><h2>Super booster</h2><p>Jusqu'à 30 cartes sans XP pour un investigateur mystère, révélé en dernier. Quand tous sont débloqués : jusqu'à 15 cartes dorées pour tous les investigateurs éligibles.</p><p id="super-booster-context" class="action-hint"></p></div>
+              <button type="button" class="button button-primary" id="super-booster" aria-describedby="super-booster-context" disabled>Ouvrir le super booster ✦</button>
+            </div>
+          </div>
+        </section>
+        <section class="booster-panel grimoire-export" aria-labelledby="grimoire-export-title">
+          <div>
+            <p class="eyebrow">Votre pool débloqué</p>
+            <h2 id="grimoire-export-title">Construire sur Arkham.build</h2>
+            <p>Choisissez un investigateur, exportez ses cartes disponibles, puis sur Arkham.build ouvrez « Réglages du pool de cartes » et importez le CSV dans « Scellé ».</p>
+            <p>Arkham.build ne permet pas de charger automatiquement un pool personnel par lien : l'import du fichier reste nécessaire.</p>
+            <p id="pool-context" class="action-hint"></p>
+            <p id="grimoire-export-status" role="status" aria-live="polite"></p>
+          </div>
+          <div>
+            <button type="button" class="button button-primary" id="grimoire-export-pool" aria-describedby="pool-context" disabled>Exporter le pool (.csv)</button>
+            <a id="grimoire-open-arkham-build" class="button button-quiet" href="https://arkham.build/" target="_blank" rel="noopener noreferrer" hidden>Ouvrir Arkham.build</a>
+          </div>
+        </section>
+        <section id="grimoire-investigators" class="grimoire-section investigator-collection" aria-labelledby="grimoire-investigators-title">
+          <h2 id="grimoire-investigators-title">Vos investigateurs</h2>
+          <p>Choisissez un investigateur disponible pour voir ses cartes, ouvrir son booster classique et préparer son pool. Les investigateurs enchaînés se débloquent grâce aux super boosters.</p>
+          <p id="investigator-locks" class="grimoire-legend"></p>
+          <div id="investigator-cards" class="grimoire-grid"></div>
+        </section>
+        <div id="grimoire-cards" class="grimoire-sections"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="reveal-dialog" aria-labelledby="reveal-title">
+    <div class="reveal-header" id="reveal-header">
+      <div><p class="eyebrow">Le portail s'ouvre</p><h2 id="reveal-title">Révélation</h2></div>
+    </div>
+    <p id="reveal-count" role="status"></p>
+    <div class="reveal-stage" id="reveal-stage"><img class="reveal-portal" src="reveal-portal.svg" alt=""><div id="reveal-card" class="reveal-card"></div></div>
+    <button type="button" class="button button-quiet reveal-skip" id="reveal-skip">Tout afficher</button>
+    <p id="reveal-error" class="error" role="alert" hidden></p>
+    <p id="reveal-audio-error" class="error" role="status" hidden></p>
+    <section id="reveal-summary" class="reveal-summary" aria-labelledby="summary-title" hidden>
+      <p class="eyebrow">Le portail se referme</p>
+      <h2 id="summary-title">Vos récompenses</h2>
+      <p id="summary-description"></p>
+      <div id="summary-investigator"></div>
+      <div id="summary-cards" class="summary-grid"></div>
+      <button type="button" class="button button-primary" id="summary-close">Fermer et revenir au Grimoire</button>
+    </section>
+  </dialog>
+  <dialog id="card-preview" aria-labelledby="card-preview-title">
+    <div class="preview-header"><h2 id="card-preview-title"></h2><button type="button" id="card-preview-close">Fermer</button></div>
+    <div id="card-preview-image"></div>
+  </dialog>
+  <footer class="site-footer">
+    <p>Projet communautaire non officiel. Données de cartes : <a href="https://fr.arkhamdb.com/">ArkhamDB</a>. Validation : <a href="https://arkham.build/">Arkham.build</a> (<a href="arkham-build-source.tar.gz">code source</a>).</p>
+    <a class="back-to-top" href="#">Retour en haut ↑</a>
+  </footer>
+  <script type="module" src="grimoire.js?v=11"></script>
+</body>
+</html>
