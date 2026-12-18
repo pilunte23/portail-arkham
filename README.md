@@ -196,6 +196,16 @@ Dans Dockhand, utiliser ce dépôt, la branche `main` et le fichier
 `compose.yaml` à la racine. Renseigner les variables dans Dockhand ou dans
 un fichier `.env` local à la stack ; ne pas versionner ce fichier.
 
+Le portail est configuré pour être publié sur
+[https://arkham.davops.fr](https://arkham.davops.fr) par Traefik. Le réseau
+Docker externe `traefik` doit déjà exister et être partagé avec Traefik, dont
+le point d'entrée HTTPS doit s'appeler `websecure` et le résolveur de
+certificat `letsencrypt`. Le DNS de `arkham.davops.fr` doit pointer vers
+l'adresse publique du serveur et les ports nécessaires doivent être accessibles
+à Traefik, notamment pour la validation du certificat Let's Encrypt. Ces
+réglages DNS, réseau et Traefik ne sont pas créés par la stack. Le port du
+portail reste également accessible en local sur le NAS.
+
 Le dossier des images est monté en lecture seule et doit déjà exister. Les
 images de secours du Grimoire ne sont pas enregistrées dans ce dossier. Depuis ce dossier de stack sur le
 NAS, construire et démarrer :

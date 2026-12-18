@@ -26,6 +26,16 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${ARKHAM_DRAFT_PORT:-3311}:80"
+    networks:
+      - default
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.arkham-draft.rule=Host(`arkham.davops.fr`)"
+      - "traefik.http.routers.arkham-draft.entrypoints=websecure"
+      - "traefik.http.routers.arkham-draft.tls.certresolver=letsencrypt"
+      - "traefik.http.services.arkham-draft.loadbalancer.server.port=80"
     volumes:
       - type: bind
         source: ${ARKHAM_DRAFT_IMAGES_PATH:?Renseigner ARKHAM_DRAFT_IMAGES_PATH}
@@ -35,3 +45,6 @@ services:
           create_host_path: false
 volumes:
   accounts-data:
+networks:
+  traefik:
+    external: true
